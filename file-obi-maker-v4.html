@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ファイル帯メーカー</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0efe9;--surface:#fff;--surface2:#f0efe9;
+  --border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.18);
+  --accent:#2a5fa5;--accent-bg:rgba(42,95,165,.08);
+  --text:#1a1917;--text2:#6b6860;--text3:#aaa9a2;
+  --r:8px;--rs:5px;--danger:#c0392b;
+}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow:hidden}
+
+header{height:46px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0}
+.logo{font-size:13px;font-weight:700;letter-spacing:.07em;color:var(--accent);margin-right:12px}
+.tabs{display:flex;gap:0;height:100%;align-items:stretch}
+.tab-btn{height:100%;padding:0 16px;font-size:12px;font-weight:500;background:none;border:none;border-bottom:2px solid transparent;color:var(--text2);cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.tab-btn:hover:not(.active){color:var(--text)}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.hdr-badge{font-size:10px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:2px 9px}
+
+.main{display:flex;height:calc(100vh - 46px)}
+.panel{display:none;width:100%;height:100%}
+.panel.active{display:flex}
+
+/* ── sidebar ── */
+.sidebar{width:316px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:14px 12px 28px}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.sec{margin-bottom:18px}
+.sec-hd{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);padding-bottom:5px;border-bottom:1px solid var(--border);margin-bottom:9px}
+.f{margin-bottom:7px}
+.f>label{display:block;font-size:11px;color:var(--text2);margin-bottom:2px}
+
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:inherit;font-size:12.5px;padding:5px 8px;outline:none;transition:border-color .15s;-webkit-appearance:none}
+input[type=text]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:var(--accent);background:#fff}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.num-unit{display:flex;align-items:center}
+.num-unit input{border-radius:var(--rs) 0 0 var(--rs);flex:1}
+.num-unit .unit{background:var(--surface2);border:1px solid var(--border);border-left:none;border-radius:0 var(--rs) var(--rs) 0;padding:5px 6px;font-size:11px;color:var(--text3);white-space:nowrap}
+.sl-row{display:flex;align-items:center;gap:6px}
+.sl-row input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
+.sl-val{font-size:11px;color:var(--accent);min-width:36px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
+.tog{display:flex;border:1px solid var(--border);border-radius:var(--rs);overflow:hidden}
+.tog input[type=radio]{display:none}
+.tog label{flex:1;text-align:center;font-size:11px;color:var(--text2);padding:5px 2px;cursor:pointer;background:var(--surface2);border-right:1px solid var(--border);margin:0;transition:background .12s,color .12s;user-select:none}
+.tog label:last-child{border-right:none}
+.tog input[type=radio]:checked+label{background:var(--accent);color:#fff;font-weight:700}
+
+.clr-row{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:4px 8px;cursor:pointer;transition:border-color .15s}
+.clr-row:focus-within{border-color:var(--accent)}
+.clr-sw{width:15px;height:15px;border-radius:3px;border:1px solid rgba(0,0,0,.12);flex-shrink:0}
+.clr-row input[type=color]{opacity:0;position:absolute;width:0;height:0}
+.clr-hex{font-size:11px;color:var(--text2);font-family:monospace}
+
+.chk-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text2);cursor:pointer;user-select:none;margin-bottom:8px}
+.chk-row input[type=checkbox]{width:auto;accent-color:var(--accent);cursor:pointer}
+
+.hint{font-size:10px;color:var(--text3);line-height:1.75}
+
+.hd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.hd-card{border:1.5px solid var(--border);border-radius:var(--rs);cursor:pointer;overflow:hidden;transition:border-color .15s;aspect-ratio:76/40;position:relative}
+.hd-card:hover{border-color:var(--accent)}
+.hd-card.active{border-color:var(--accent);border-width:2px}
+.hd-card canvas{width:100%;height:100%;display:block}
+.hd-card .hd-lbl{position:absolute;bottom:0;left:0;right:0;font-size:8.5px;text-align:center;background:rgba(255,255,255,.88);padding:2px 0;color:var(--text2)}
+
+/* ── text blocks ── */
+.tb-list{display:flex;flex-direction:column;gap:8px}
+.tb-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 10px;position:relative}
+.tb-card.main-block{border-left:3px solid var(--accent)}
+.tb-card.sub-block{border-left:3px solid #8aafdc}
+.tb-card.footer-block{border-left:3px solid #bbb}
+.tb-header{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.tb-badge{font-size:9px;font-weight:700;letter-spacing:.06em;padding:2px 6px;border-radius:3px;color:#fff}
+.tb-badge.main{background:var(--accent)}
+.tb-badge.sub{background:#5e8ec5}
+.tb-badge.footer{background:#999}
+.tb-title{flex:1;font-size:11.5px;font-weight:700;color:var(--text)}
+.tb-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:3px;transition:color .12s;line-height:1}
+.tb-del:hover{color:var(--danger)}
+.tb-move{background:none;border:none;color:var(--text3);cursor:grab;font-size:13px;padding:2px 4px;line-height:1}
+.tb-field{margin-bottom:6px}
+.tb-field label{display:block;font-size:10px;color:var(--text3);margin-bottom:2px}
+.tb-row2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tb-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.mini-tog{display:flex;border:1px solid var(--border);border-radius:3px;overflow:hidden;font-size:10px}
+.mini-tog input[type=radio]{display:none}
+.mini-tog label{flex:1;text-align:center;padding:3px 2px;cursor:pointer;background:var(--surface2);border-right:1px solid var(--border);margin:0;transition:background .1s,color .1s;user-select:none;font-size:10px;color:var(--text2)}
+.mini-tog label:last-child{border-right:none}
+.mini-tog input[type=radio]:checked+label{background:var(--accent);color:#fff;font-weight:700}
+
+.add-tb-btn{width:100%;background:none;border:1px dashed var(--border2);border-radius:var(--rs);padding:7px;font-family:inherit;font-size:12px;color:var(--accent);cursor:pointer;transition:background .12s;margin-top:4px}
+.add-tb-btn:hover{background:var(--accent-bg)}
+
+.btn{display:block;width:100%;border:none;border-radius:var(--rs);padding:9px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:opacity .15s,transform .1s;letter-spacing:.04em}
+.btn:hover{opacity:.88}.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-outline{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-top:5px}
+.btn-outline:hover{background:var(--accent-bg)}
+.btn-sm{font-size:11px;padding:5px 10px;width:auto;display:inline-block}
+.btn-danger{background:var(--danger);color:#fff}
+
+/* ── preview area ── */
+.preview-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:10px;background:var(--bg);overflow:auto}
+.prev-label{font-size:9px;color:var(--text3);letter-spacing:.09em;text-transform:uppercase}
+.canvas-wrap{border:1px solid var(--border2);border-radius:var(--r);overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.10);background:#fff}
+#obi-canvas{display:block}
+.sz-info{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.sz-badge{font-size:9.5px;color:var(--text2);background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2px 9px}
+.scale-hint{font-size:9px;color:var(--text3)}
+
+/* ── print panel ── */
+.print-panel{display:flex;width:100%;height:100%}
+.print-sidebar{width:308px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:14px 12px 28px}
+.slot-list{display:flex;flex-direction:column;gap:6px}
+.slot-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:8px 9px;display:flex;align-items:center;gap:7px;cursor:default;transition:border-color .15s}
+.slot-item.selected{border-color:var(--accent);background:var(--accent-bg)}
+.slot-thumb{width:36px;height:36px;border-radius:3px;border:1px solid var(--border);flex-shrink:0;object-fit:cover;background:#eee}
+.slot-info{flex:1;min-width:0}
+.slot-name{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-dim{font-size:10px;color:var(--text3)}
+.slot-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:3px;transition:color .12s}
+.slot-del:hover{color:var(--danger)}
+
+.print-preview-area{flex:1;display:flex;flex-direction:column;align-items:center;padding:20px;gap:12px;background:#888;overflow:auto}
+.print-prev-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.print-prev-top label{font-size:11px;color:#ddd}
+.page-shadow{box-shadow:0 8px 40px rgba(0,0,0,.5);border-radius:2px;overflow:hidden;position:relative;background:#fff;cursor:crosshair}
+#print-canvas{display:block;width:100%;height:100%}
+.sel-overlay{position:absolute;border:2px dashed var(--accent);border-radius:2px;background:rgba(42,95,165,.12);pointer-events:none;display:none}
+.print-info-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pg-nav{display:flex;align-items:center;gap:4px}
+.pg-nav button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:4px;width:24px;height:22px;cursor:pointer;font-size:11px;line-height:1}
+.pg-nav button:disabled{opacity:.3;cursor:default}
+.pg-nav span{font-size:11px;color:#ddd;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.slot-edit{background:none;border:1px solid var(--border2);color:var(--text2);cursor:pointer;font-size:10px;padding:2px 6px;border-radius:3px;white-space:nowrap}
+.slot-edit:hover{border-color:var(--accent);color:var(--accent)}
+.mini-row{display:flex;gap:5px}
+.mini-row .btn{flex:1;margin-top:0}
+#print-out{display:none}
+.print-badge{font-size:10px;color:#ccc;background:rgba(0,0,0,.3);border-radius:20px;padding:2px 10px}
+
+/* ── 印刷（実寸出力） ──
+   用紙サイズと帯サイズは #print-page-style で mm 指定に上書きされる */
+@media print{
+  html,body{margin:0!important;padding:0!important;width:auto!important;height:auto!important;background:#fff!important;overflow:visible!important}
+  header,.sidebar,.print-sidebar,.print-prev-top,.print-info-bar{display:none!important}
+  .main{display:block!important;height:auto!important}
+  .panel{display:none!important}
+  #panel-print{display:block!important;width:auto!important;height:auto!important}
+  .print-panel{display:block!important;width:auto!important;height:auto!important}
+  .print-preview-area{display:block!important;background:#fff!important;padding:0!important;margin:0!important;height:auto!important;overflow:visible!important}
+  .page-shadow{box-shadow:none!important;border-radius:0!important;margin:0!important;overflow:visible!important}
+  .sel-overlay{display:none!important}
+  /* 実際に刷るのは #print-out（1ページ＝1要素） */
+  .print-preview-area{display:none!important}
+  #print-out{display:block!important}
+  .pg{overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+  .pg:last-child{page-break-after:auto;break-after:auto}
+  .pg canvas{display:block;width:100%!important;height:100%!important}
+}
+</style>
+<!-- 用紙サイズに応じて実行時に書き換える印刷用スタイル -->
+<style id="print-page-style"></style>
+</head>
+<body>
+
+<header>
+  <span class="logo">ファイル帯メーカー</span>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('editor')">帯エディタ</button>
+    <button class="tab-btn" onclick="switchTab('print')">印刷レイアウト</button>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-badge" id="hdr-dim">76 × 297 mm</span>
+  </div>
+</header>
+
+<div class="main">
+
+<!-- ========== 帯エディタ ========== -->
+<div class="panel active" id="panel-editor">
+<div class="sidebar">
+
+  <div class="sec">
+    <div class="sec-hd">帯サイズ設定</div>
+
+    <!-- コクヨ商品から選択 -->
+    <div class="f"><label>コクヨ商品から選択</label>
+      <select id="kokuyo_product" onchange="applyKokuyoProduct()">
+        <option value="">── 商品を選択 ──</option>
+        <optgroup label="チューブファイル エコツインR（A4タテ）">
+          <option value="tube_a4_20">エコツインR A4タテ とじ厚20mm（背幅34mm）</option>
+          <option value="tube_a4_30">エコツインR A4タテ とじ厚30mm（背幅45mm）</option>
+          <option value="tube_a4_40">エコツインR A4タテ とじ厚40mm（背幅56mm）</option>
+          <option value="tube_a4_50">エコツインR A4タテ とじ厚50mm（背幅66mm）</option>
+          <option value="tube_a4_60">エコツインR A4タテ とじ厚60mm（背幅76mm）</option>
+          <option value="tube_a4_80">エコツインR A4タテ とじ厚80mm（背幅95mm）</option>
+          <option value="tube_a4_100">エコツインR A4タテ とじ厚100mm（背幅115mm）</option>
+        </optgroup>
+        <optgroup label="チューブファイル NEOS（A4タテ）">
+          <option value="neos_a4_30">NEOS A4タテ とじ厚30mm（背幅45mm）</option>
+          <option value="neos_a4_50">NEOS A4タテ とじ厚50mm（背幅66mm）</option>
+          <option value="neos_a4_80">NEOS A4タテ とじ厚80mm（背幅95mm）</option>
+        </optgroup>
+        <optgroup label="チューブファイル エコツインR（B4タテ）">
+          <option value="tube_b4_30">エコツインR B4タテ とじ厚30mm（背幅45mm）</option>
+          <option value="tube_b4_50">エコツインR B4タテ とじ厚50mm（背幅66mm）</option>
+          <option value="tube_b4_80">エコツインR B4タテ とじ厚80mm（背幅95mm）</option>
+        </optgroup>
+        <optgroup label="チューブファイル エコツインR（B5タテ）">
+          <option value="tube_b5_30">エコツインR B5タテ とじ厚30mm（背幅45mm）</option>
+          <option value="tube_b5_50">エコツインR B5タテ とじ厚50mm（背幅66mm）</option>
+          <option value="tube_b5_80">エコツインR B5タテ とじ厚80mm（背幅95mm）</option>
+        </optgroup>
+        <optgroup label="フラットファイル V（A4タテ）">
+          <option value="flat_a4_s">フラットファイルV A4タテ（背幅17mm）</option>
+          <option value="flat_a4_l">フラットファイルV 厚とじ A4タテ（背幅28mm）</option>
+        </optgroup>
+        <optgroup label="フラットファイル V（B4タテ）">
+          <option value="flat_b4_s">フラットファイルV B4タテ（背幅17mm）</option>
+        </optgroup>
+        <optgroup label="ガバットファイル（A4タテ・紙製）">
+          <option value="gavat_a4_1">ガバットファイル A4タテ 収容1cm相当（背幅26mm）</option>
+          <option value="gavat_a4_3">ガバットファイル A4タテ 収容3cm相当（背幅46mm）</option>
+          <option value="gavat_a4_5">ガバットファイル A4タテ 収容5cm相当（背幅66mm）</option>
+          <option value="gavat_a4_10">ガバットファイル A4タテ 収容10cm相当（背幅113mm）</option>
+        </optgroup>
+        <optgroup label="リングファイル NEOS（A4タテ）">
+          <option value="ring_a4_180">リングファイルNEOS A4タテ 180枚とじ（背幅34mm）</option>
+          <option value="ring_a4_330">リングファイルNEOS A4タテ 330枚とじ（背幅52mm）</option>
+        </optgroup>
+      </select>
+    </div>
+    <div id="kokuyo-info" style="font-size:10px;color:var(--accent);background:var(--accent-bg);border-radius:4px;padding:5px 8px;display:none;line-height:1.6;margin-bottom:6px"></div>
+
+    <div class="f"><label>カスタムプリセット</label>
+      <select id="size_preset" onchange="applyPreset()">
+        <option value="custom">カスタム</option>
+        <option value="a4_76" selected>A4縦 × 76mm</option>
+        <option value="a4_85">A4縦 × 85mm</option>
+        <option value="a4_30">A4縦 × 30mm</option>
+        <option value="b4_76">B4縦 × 76mm</option>
+        <option value="a5_76">A5縦 × 76mm</option>
+        <option value="a4_full">A4全面 210 × 297mm</option>
+      </select>
+    </div>
+    <div class="g2">
+      <div class="f"><label>幅 (mm)</label>
+        <div class="num-unit"><input type="number" id="sz_w" value="76" min="5" max="500" step="0.5"><span class="unit">mm</span></div>
+      </div>
+      <div class="f"><label>高さ (mm)</label>
+        <div class="num-unit"><input type="number" id="sz_h" value="297" min="5" max="1000" step="0.5"><span class="unit">mm</span></div>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="f"><label>解像度</label>
+        <select id="dpi">
+          <option value="72">72 dpi（web）</option>
+          <option value="150">150 dpi</option>
+          <option value="300" selected>300 dpi（印刷）</option>
+          <option value="600">600 dpi（高精細）</option>
+        </select>
+      </div>
+      <div class="f"><label>出力サイズ</label>
+        <div style="font-size:11px;color:var(--accent);font-weight:700;padding-top:7px" id="px-info">898×3508</div>
+      </div>
+    </div>
+    <div class="f"><label>余白 上下 / 左右 (mm)</label>
+      <div class="g2">
+        <div class="num-unit"><input type="number" id="pad_v" value="16" min="0" max="100" step="0.5"><span class="unit">上下</span></div>
+        <div class="num-unit"><input type="number" id="pad_h" value="4" min="0" max="100" step="0.5"><span class="unit">左右</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd">デザイン</div>
+    <div class="hd-grid" id="hd-grid"></div>
+  </div>
+
+  <!-- ── テキストブロック ── -->
+  <div class="sec">
+    <div class="sec-hd">テキストブロック</div>
+    <div class="tb-list" id="tb-list"></div>
+    <button class="add-tb-btn" onclick="addTextBlock()">＋ テキストブロックを追加</button>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd">レイアウト</div>
+    <div class="f"><label>書き方向（全体）</label>
+      <div class="tog">
+        <input type="radio" name="wm" id="wm_h" value="horizontal" checked><label for="wm_h">横書き</label>
+        <input type="radio" name="wm" id="wm_v" value="vertical_rot"><label for="wm_v">縦（回転）</label>
+        <input type="radio" name="wm" id="wm_vt" value="vertical_true"><label for="wm_vt">縦（積み）</label>
+      </div>
+    </div>
+    <div class="g2" style="margin-top:4px">
+      <div class="f"><label>フォント（デフォルト）</label>
+        <select id="font_family">
+          <option value="'Noto Sans JP',sans-serif">ゴシック</option>
+          <option value="'Noto Serif JP',serif">明朝</option>
+        </select>
+      </div>
+      <div class="f"><label>行間</label>
+        <div class="sl-row"><input type="range" id="line_h" min="0.8" max="2.5" step="0.05" value="1.3"><span class="sl-val" id="line_h_v">1.30</span></div>
+      </div>
+    </div>
+    <div class="f"><label>字間（縦書き）</label>
+      <div class="sl-row"><input type="range" id="char_sp" min="0" max="80" step="1" value="10"><span class="sl-val" id="char_sp_v">10</span></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd">カラー</div>
+    <div class="f"><label>背景色</label>
+      <div class="clr-row" onclick="this.querySelector('input').click()"><div class="clr-sw" id="sw_bg"></div><span class="clr-hex" id="hx_bg">#f5f0e8</span><input type="color" id="bg_color" value="#f5f0e8"></div>
+    </div>
+    <div class="f"><label>アクセント色</label>
+      <div class="clr-row" onclick="this.querySelector('input').click()"><div class="clr-sw" id="sw_ac"></div><span class="clr-hex" id="hx_ac">#2a5fa5</span><input type="color" id="accent_color" value="#2a5fa5"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd">テンプレート</div>
+    <div class="f"><label>保存済みテンプレート</label>
+      <select id="tpl_list"><option value="">── 未保存 ──</option></select>
+    </div>
+    <div class="mini-row">
+      <button class="btn btn-outline btn-sm" onclick="tplLoad()">呼び出し</button>
+      <button class="btn btn-outline btn-sm" onclick="tplSave()">名前を付けて保存</button>
+      <button class="btn btn-outline btn-sm" onclick="tplDelete()">削除</button>
+    </div>
+    <div class="mini-row" style="margin-top:5px">
+      <button class="btn btn-outline btn-sm" onclick="tplExport()">JSON書き出し</button>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('tpl_file').click()">JSON読み込み</button>
+      <input type="file" id="tpl_file" accept="application/json,.json" style="display:none" onchange="tplImport(this.files[0])">
+    </div>
+    <div class="hint" style="margin-top:6px" id="tpl-hint">編集内容はこの端末に自動保存され、次に開いたとき復元されます。</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd">まとめて作成</div>
+    <div class="f"><label>1行＝1枚（| 区切りでメイン／サブ…に割当）</label>
+      <textarea id="bulk_text" rows="4" style="resize:vertical;line-height:1.6" placeholder="総勘定元帳|令和7年度&#10;仕訳帳|令和7年度&#10;固定資産台帳|令和7年度"></textarea>
+    </div>
+    <button class="btn btn-outline" onclick="bulkAdd()">まとめてレイアウトに追加</button>
+    <div class="hint" style="margin-top:6px">いまのデザイン・サイズのまま、テキストだけ差し替えて連続で作ります。</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd">出力</div>
+    <button class="btn btn-outline" style="margin-top:0" onclick="autoFitText()">文字サイズを枠に合わせる</button>
+    <button class="btn btn-primary" style="margin-top:5px" onclick="downloadPNG()">PNG ダウンロード</button>
+    <button class="btn btn-outline" onclick="addToLayout()">印刷レイアウトに追加 →</button>
+    <div style="font-size:10px;color:var(--text3);margin-top:7px;text-align:center;line-height:1.7" id="out-info">898 × 3508 px｜300 dpi</div>
+    <div class="hint" style="margin-top:6px">PNGには解像度情報（dpi）を書き込むので、Wordや画像アプリに貼っても実寸のまま扱えます。</div>
+  </div>
+
+</div><!-- /sidebar -->
+
+<div class="preview-area">
+  <div class="prev-label">帯プレビュー（実寸比率）</div>
+  <div class="canvas-wrap"><canvas id="obi-canvas"></canvas></div>
+  <div class="sz-info">
+    <span class="sz-badge" id="badge-mm">76 × 297 mm</span>
+    <span class="sz-badge" id="badge-px">898 × 3508 px</span>
+    <span class="sz-badge" id="badge-dpi">300 dpi</span>
+  </div>
+  <div class="scale-hint" id="scale-hint"></div>
+  <div id="fit-warn" style="display:none;font-size:10.5px;color:#c0392b;background:rgba(192,57,43,.10);border:1px solid rgba(192,57,43,.3);border-radius:20px;padding:3px 12px">⚠ テキストが帯からはみ出しています（文字サイズ・行間・余白を調整してください）</div>
+</div>
+</div><!-- /panel-editor -->
+
+<!-- ========== 印刷レイアウト ========== -->
+<div class="panel" id="panel-print">
+<div class="print-sidebar">
+  <div class="sec">
+    <div class="sec-hd">用紙設定</div>
+    <div class="f"><label>用紙サイズ</label>
+      <select id="paper_preset" onchange="applyPaperPreset()">
+        <option value="a4v" selected>A4 縦（210 × 297mm）</option>
+        <option value="a4h">A4 横（297 × 210mm）</option>
+        <option value="a3v">A3 縦（297 × 420mm）</option>
+        <option value="a3h">A3 横（420 × 297mm）</option>
+        <option value="b4v">B4 縦（257 × 364mm）</option>
+        <option value="b5v">B5 縦（182 × 257mm）</option>
+        <option value="custom_paper">カスタム</option>
+      </select>
+    </div>
+    <div class="g2">
+      <div class="f"><label>用紙幅 (mm)</label>
+        <div class="num-unit"><input type="number" id="paper_w" value="210" min="50" max="1200" step="0.5"><span class="unit">mm</span></div>
+      </div>
+      <div class="f"><label>用紙高さ (mm)</label>
+        <div class="num-unit"><input type="number" id="paper_h" value="297" min="50" max="1200" step="0.5"><span class="unit">mm</span></div>
+      </div>
+    </div>
+    <div class="f"><label>用紙余白 (mm)</label>
+      <div class="g2">
+        <div class="num-unit"><input type="number" id="paper_mg_v" value="10" min="0" max="60" step="0.5"><span class="unit">上下</span></div>
+        <div class="num-unit"><input type="number" id="paper_mg_h" value="10" min="0" max="60" step="0.5"><span class="unit">左右</span></div>
+      </div>
+    </div>
+    <div class="f"><label>帯の間隔 (mm)</label>
+      <div class="num-unit"><input type="number" id="obi_gap" value="5" min="0" max="50" step="0.5"><span class="unit">mm</span></div>
+    </div>
+    <div class="f"><label>配置方向</label>
+      <div class="tog">
+        <input type="radio" name="arr" id="arr_h" value="horizontal" checked><label for="arr_h">横並び</label>
+        <input type="radio" name="arr" id="arr_v" value="vertical"><label for="arr_v">縦並び</label>
+        <input type="radio" name="arr" id="arr_g" value="grid"><label for="arr_g">グリッド</label>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-hd">配置した帯 <span id="slot-count" style="color:var(--accent);font-size:10px"></span></div>
+    <div class="slot-list" id="slot-list">
+      <div style="font-size:11px;color:var(--text3);text-align:center;padding:12px 0">帯エディタで「印刷レイアウトに追加」してください</div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px">
+      <button class="btn btn-outline btn-sm" onclick="clearSlots()">全削除</button>
+      <button class="btn btn-outline btn-sm" onclick="autoFill()">自動配置</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-hd">出力</div>
+    <label class="chk-row"><input type="checkbox" id="cut_marks" checked onchange="renderPrintCanvas()">切り取り線を印刷する（帯の外周）</label>
+    <label class="chk-row"><input type="checkbox" id="show_ruler" onchange="renderPrintCanvas()">実寸確認スケール（100mm）を印刷する</label>
+    <button class="btn btn-primary" onclick="printPage()">印刷（ブラウザ印刷）</button>
+    <button class="btn btn-outline" onclick="downloadPrintPNG()">印刷用 PNG 保存</button>
+    <div class="hint" style="margin-top:8px">
+      実寸で刷るための印刷ダイアログ設定<br>
+      ・倍率 … <b>100%</b>（「用紙に合わせる」はオフ）<br>
+      ・余白 … <b>なし</b><br>
+      ・用紙 … 上で選んだサイズと同じもの<br>
+      ずれる場合はスケールを印刷して定規で確認してください。
+    </div>
+  </div>
+</div>
+
+<div class="print-preview-area" id="print-preview-area">
+  <div class="print-prev-top">
+    <label>表示倍率</label>
+    <input type="range" id="page_zoom" min="20" max="150" value="70" style="width:120px;accent-color:#fff">
+    <span style="font-size:11px;color:#ddd" id="page_zoom_v">70%</span>
+    <span class="pg-nav" style="margin-left:8px">
+      <button id="pg-prev" onclick="gotoPage(-1)">◀</button>
+      <span id="pg-ind">1 / 1</span>
+      <button id="pg-next" onclick="gotoPage(1)">▶</button>
+    </span>
+    <span style="font-size:11px;color:#aaa;margin-left:8px">クリックで選択｜ドラッグで移動</span>
+  </div>
+  <div class="page-shadow" id="page-shadow">
+    <canvas id="print-canvas"></canvas>
+    <div class="sel-overlay" id="sel-overlay"></div>
+  </div>
+  <div class="print-info-bar">
+    <span class="print-badge" id="pbadge-pages">1ページ</span>
+    <span class="print-badge" id="pbadge-paper">A4縦 210×297mm</span>
+    <span class="print-badge" id="pbadge-count">帯 0枚</span>
+    <span class="print-badge" id="pbadge-zoom">70%</span>
+    <span class="print-badge" id="pbadge-warn" style="display:none;background:rgba(192,57,43,.9);color:#fff">⚠ 用紙からはみ出した帯があります</span>
+  </div>
+</div>
+<!-- 印刷専用の出力先（1ページ＝1要素） -->
+<div id="print-out"></div>
+</div><!-- /panel-print -->
+</div><!-- /main -->
+
+<script>
+'use strict';
+// ─────────────────────────────────────────────
+// CONSTANTS
+// ─────────────────────────────────────────────
+const PAPER_PRESETS={a4v:{w:210,h:297},a4h:{w:297,h:210},a3v:{w:297,h:420},a3h:{w:420,h:297},b4v:{w:257,h:364},b5v:{w:182,h:257}};
+const OBI_PRESETS={a4_76:{w:76,h:297},a4_85:{w:85,h:297},a4_30:{w:30,h:297},b4_76:{w:76,h:364},a5_76:{w:76,h:210},a4_full:{w:210,h:297}};
+
+// pt→px 換算の係数。1.0 が正しい実寸（1pt = 1/72インチ）。
+// 旧版の見た目に戻したい場合のみ 1.35 にする。
+const PT_SCALE=1.0;
+
+const HD_DESIGNS=[
+  {id:'none',label:'なし',draw(c,W,H,ac,bg,lw){}},
+  {id:'line2',label:'二重線',draw(c,W,H,ac,bg,lw){
+    c.fillStyle=ac;c.fillRect(0,lw*.5,W,lw*1.4);c.globalAlpha=.32;c.fillRect(0,lw*.5+lw*2.2,W,lw*.6);c.globalAlpha=1;
+    c.fillRect(0,H-lw*.5-lw*1.4,W,lw*1.4);c.globalAlpha=.32;c.fillRect(0,H-lw*.5-lw*1.4-lw*2.2-lw*.6,W,lw*.6);c.globalAlpha=1;
+  }},
+  {id:'band_top',label:'帯バー',draw(c,W,H,ac,bg,lw){c.fillStyle=ac;c.fillRect(0,0,W,lw*9);c.fillRect(0,H-lw*9,W,lw*9);}},
+  {id:'dot_border',label:'点線枠',draw(c,W,H,ac,bg,lw){
+    c.strokeStyle=ac;c.lineWidth=lw*.9;c.setLineDash([lw*2.5,lw*2]);
+    c.strokeRect(lw*2.5,lw*2.5,W-lw*5,H-lw*5);c.setLineDash([]);
+  }},
+  {id:'corner_fill',label:'コーナー塗',draw(c,W,H,ac,bg,lw){
+    c.fillStyle=ac;c.globalAlpha=.13;
+    c.beginPath();c.moveTo(0,0);c.lineTo(W,0);c.lineTo(0,W*2.4);c.closePath();c.fill();
+    c.beginPath();c.moveTo(W,H);c.lineTo(0,H);c.lineTo(W,H-W*2.4);c.closePath();c.fill();
+    c.globalAlpha=1;c.fillRect(0,lw*.5,W,lw*1.2);c.fillRect(0,H-lw*.5-lw*1.2,W,lw*1.2);
+  }},
+  {id:'stripe',label:'斜線',draw(c,W,H,ac,bg,lw){
+    c.save();c.fillStyle=ac;c.globalAlpha=.07;const sw=lw*9;
+    for(let x=-H;x<W+H;x+=sw*2){c.beginPath();c.moveTo(x,0);c.lineTo(x+sw,0);c.lineTo(x+sw+H,H);c.lineTo(x+H,H);c.closePath();c.fill();}
+    c.restore();c.fillStyle=ac;c.fillRect(0,lw*.5,W,lw*1.2);c.fillRect(0,H-lw*.5-lw*1.2,W,lw*1.2);
+  }},
+  {id:'left_bar',label:'左縦バー',draw(c,W,H,ac,bg,lw){
+    c.fillStyle=ac;c.fillRect(0,0,lw*7,H);c.globalAlpha=.22;c.fillRect(lw*7,0,lw*2,H);c.globalAlpha=1;
+  }},
+  {id:'circle_accent',label:'丸アクセント',draw(c,W,H,ac,bg,lw){
+    c.save();c.globalAlpha=.07;c.fillStyle=ac;c.beginPath();c.arc(W/2,H/2,Math.min(W,H)*.38,0,Math.PI*2);c.fill();c.restore();
+    c.fillStyle=ac;c.fillRect(0,lw*.5,W,lw*1.2);c.fillRect(0,H-lw*.5-lw*1.2,W,lw*1.2);
+  }},
+  {id:'grid',label:'グリッド',draw(c,W,H,ac,bg,lw){
+    c.save();c.strokeStyle=ac;c.globalAlpha=.09;c.lineWidth=lw*.6;const st=lw*12;
+    for(let y=st;y<H;y+=st){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
+    for(let x=st;x<W;x+=st){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke();}
+    c.restore();c.fillStyle=ac;c.fillRect(0,lw*.5,W,lw*1.2);c.fillRect(0,H-lw*.5-lw*1.2,W,lw*1.2);
+  }},
+];
+
+// ─────────────────────────────────────────────
+// TEXT BLOCK STATE
+// ─────────────────────────────────────────────
+let tbIdCounter=0;
+let textBlocks=[];
+
+function makeBlock(opts={}){
+  return {
+    id: tbIdCounter++,
+    role: opts.role||'sub',
+    text: opts.text||'',
+    sizePt: opts.sizePt||20,
+    color: opts.color||'#1a1917',
+    bold: opts.bold!==undefined?opts.bold:false,
+    align: opts.align||'center',
+    posV: opts.posV||'center',
+    lineH: opts.lineH!==undefined?opts.lineH:1.3,
+  };
+}
+
+function initDefaultBlocks(){
+  textBlocks=[
+    makeBlock({role:'main',text:'年間報告書 2024',sizePt:36,color:'#1a1917',bold:true,align:'center',posV:'center'}),
+    makeBlock({role:'sub', text:'第一営業部',     sizePt:22,color:'#2a5fa5',bold:false,align:'center',posV:'center'}),
+    makeBlock({role:'footer',text:'株式会社サンプル',sizePt:14,color:'#555555',bold:false,align:'center',posV:'bottom'}),
+  ];
+  renderTBList();
+}
+
+// ─────────────────────────────────────────────
+// RENDER TEXT BLOCK UI
+// ─────────────────────────────────────────────
+const ROLES=[
+  {key:'main',  label:'メイン',  cls:'main'},
+  {key:'sub',   label:'サブ',   cls:'sub'},
+  {key:'footer',label:'フッター',cls:'footer'},
+  {key:'header',label:'ヘッダー',cls:'footer'},
+];
+
+function renderTBList(){
+  const list=document.getElementById('tb-list');
+  list.innerHTML='';
+  textBlocks.forEach((tb,idx)=>{
+    const roleObj=ROLES.find(r=>r.key===tb.role)||ROLES[1];
+    const card=document.createElement('div');
+    card.className=`tb-card`;
+    card.style.borderLeftColor=roleColorOf(tb.role);
+
+    card.innerHTML=`
+      <div class="tb-header">
+        <span class="tb-badge" style="background:${roleColorOf(tb.role)}">${roleObj.label}</span>
+        <span class="tb-title">${escHtml(tb.text||'（空）')}</span>
+        <button class="tb-move" title="並び替え" onmousedown="startDragTB(event,${tb.id})">⠿</button>
+        <button class="tb-del" onclick="deleteBlock(${tb.id})">✕</button>
+      </div>
+      <div class="tb-field"><label>テキスト（Enterで改行・複数行可）</label>
+        <textarea rows="2" style="resize:vertical;min-height:38px;line-height:1.5" oninput="updateBlock(${tb.id},'text',this.value)">${escHtml(tb.text)}</textarea>
+      </div>
+      <div class="tb-field"><label>行間（このブロック内）</label>
+        <div style="display:flex;align-items:center;gap:6px">
+          <input type="range" min="0.5" max="3.0" step="0.05" value="${tb.lineH}"
+            style="flex:1;accent-color:var(--accent)"
+            oninput="updateBlock(${tb.id},'lineH',+this.value);this.nextElementSibling.textContent=parseFloat(this.value).toFixed(2)">
+          <span style="font-size:11px;color:var(--accent);font-weight:700;min-width:32px;text-align:right">${tb.lineH.toFixed(2)}</span>
+        </div>
+      </div>
+      <div class="tb-row3">
+        <div class="tb-field"><label>サイズ(pt)</label>
+          <input type="number" value="${tb.sizePt}" min="6" max="200" step="1" style="padding:4px 5px"
+            oninput="updateBlock(${tb.id},'sizePt',+this.value)">
+        </div>
+        <div class="tb-field"><label>文字色</label>
+          <input type="color" value="${tb.color}" style="width:100%;height:29px;padding:2px;border-radius:4px;border:1px solid var(--border);cursor:pointer;background:var(--surface2)"
+            oninput="updateBlock(${tb.id},'color',this.value)">
+        </div>
+        <div class="tb-field"><label>太字</label>
+          <select oninput="updateBlock(${tb.id},'bold',this.value==='true')">
+            <option value="true" ${tb.bold?'selected':''}>太字</option>
+            <option value="false" ${!tb.bold?'selected':''}>普通</option>
+          </select>
+        </div>
+      </div>
+      <div class="tb-row2">
+        <div class="tb-field"><label>種類</label>
+          <select oninput="updateBlock(${tb.id},'role',this.value)">
+            ${ROLES.map(r=>`<option value="${r.key}" ${tb.role===r.key?'selected':''}>${r.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="tb-field"><label>縦位置</label>
+          <select oninput="updateBlock(${tb.id},'posV',this.value)">
+            <option value="center" ${tb.posV==='center'?'selected':''}>中央</option>
+            <option value="top"    ${tb.posV==='top'   ?'selected':''}>上部</option>
+            <option value="bottom" ${tb.posV==='bottom'?'selected':''}>下部</option>
+          </select>
+        </div>
+      </div>
+      <div class="tb-field"><label>横揃え</label>
+        <div class="mini-tog">
+          <input type="radio" name="al_${tb.id}" id="al_${tb.id}_l" value="left"   ${tb.align==='left'  ?'checked':''}><label for="al_${tb.id}_l">左</label>
+          <input type="radio" name="al_${tb.id}" id="al_${tb.id}_c" value="center" ${tb.align==='center'?'checked':''}><label for="al_${tb.id}_c">中</label>
+          <input type="radio" name="al_${tb.id}" id="al_${tb.id}_r" value="right"  ${tb.align==='right' ?'checked':''}><label for="al_${tb.id}_r">右</label>
+        </div>
+      </div>
+    `;
+
+    // align radio listeners
+    card.querySelectorAll(`input[name="al_${tb.id}"]`).forEach(r=>{
+      r.addEventListener('change',()=>updateBlock(tb.id,'align',r.value));
+    });
+
+    list.appendChild(card);
+  });
+}
+
+function roleColorOf(role){
+  return {main:'#2a5fa5',sub:'#5e8ec5',footer:'#999',header:'#888'}[role]||'#999';
+}
+
+function escHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function updateBlock(id,key,val){
+  const tb=textBlocks.find(b=>b.id===id);
+  if(!tb)return;
+  if(key==='sizePt')val=Math.min(200,Math.max(6,parseFloat(val)||tb.sizePt||18));
+  if(key==='lineH') val=Math.min(3,Math.max(.5,parseFloat(val)||1.3));
+  tb[key]=val;
+  const cards=document.querySelectorAll('#tb-list .tb-card');
+  const idx=textBlocks.indexOf(tb);
+  const card=cards[idx];
+  if(card){
+    const titleEl=card.querySelector('.tb-title');
+    if(titleEl)titleEl.textContent=(tb.text||'（空）').replace(/\n/g,' / ');
+    if(key==='role'){
+      const col=roleColorOf(tb.role);
+      card.style.borderLeftColor=col;
+      const badge=card.querySelector('.tb-badge');
+      if(badge){badge.style.background=col;badge.textContent=(ROLES.find(r=>r.key===tb.role)||{}).label||'';}
+    }
+  }
+  redraw();
+}
+
+function deleteBlock(id){
+  textBlocks=textBlocks.filter(b=>b.id!==id);
+  renderTBList();redraw();
+}
+
+function addTextBlock(){
+  textBlocks.push(makeBlock({role:'sub',text:'',sizePt:18,color:'#1a1917',bold:false}));
+  renderTBList();redraw();
+}
+
+// drag-to-reorder
+let dragTBId=null,dragStartY=0,dragOrigIdx=0;
+function startDragTB(e,id){
+  dragTBId=id;dragStartY=e.clientY;dragOrigIdx=textBlocks.findIndex(b=>b.id===id);
+  e.preventDefault();
+}
+window.addEventListener('mousemove',e=>{
+  if(dragTBId===null)return;
+  const dy=e.clientY-dragStartY;
+  const firstCard=document.querySelector('#tb-list .tb-card');
+  const cardH=(firstCard&&firstCard.offsetHeight?firstCard.offsetHeight+8:60);
+  const step=Math.round(dy/cardH);
+  const newIdx=Math.max(0,Math.min(textBlocks.length-1,dragOrigIdx+step));
+  const cur=textBlocks.findIndex(b=>b.id===dragTBId);
+  if(cur!==newIdx){
+    const [item]=textBlocks.splice(cur,1);
+    textBlocks.splice(newIdx,0,item);
+    renderTBList();redraw();
+  }
+});
+window.addEventListener('mouseup',()=>{dragTBId=null;});
+
+// ─────────────────────────────────────────────
+// PNG に解像度情報（pHYs チャンク）を書き込む
+//   → Word・画像ビューア等で「実寸」として扱われる
+// ─────────────────────────────────────────────
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function physChunk(dpi){
+  const ppm=Math.round(dpi/0.0254);            // pixels per meter
+  const ch=new Uint8Array(21),dv=new DataView(ch.buffer);
+  dv.setUint32(0,9);
+  ch.set([0x70,0x48,0x59,0x73],4);             // "pHYs"
+  dv.setUint32(8,ppm);dv.setUint32(12,ppm);
+  ch[16]=1;                                    // unit = meter
+  dv.setUint32(17,crc32(ch.subarray(4,17)));
+  return ch;
+}
+function pngWithDPI(bytes,dpi){
+  const out=[bytes.subarray(0,8)];
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let pos=8;
+  while(pos+8<=bytes.length){
+    const len=dv.getUint32(pos);
+    const type=String.fromCharCode(bytes[pos+4],bytes[pos+5],bytes[pos+6],bytes[pos+7]);
+    const total=len+12;
+    if(type!=='pHYs')out.push(bytes.subarray(pos,pos+total));
+    if(type==='IHDR')out.push(physChunk(dpi));
+    pos+=total;
+    if(type==='IEND')break;
+  }
+  return out;
+}
+function canvasToPngBlob(canvas,dpi){
+  return new Promise(resolve=>{
+    canvas.toBlob(blob=>{
+      if(!blob){alert('画像の書き出しに失敗しました。解像度を下げて試してください。');resolve(null);return;}
+      const fr=new FileReader();
+      fr.onload=()=>resolve(new Blob(pngWithDPI(new Uint8Array(fr.result),dpi),{type:'image/png'}));
+      fr.readAsArrayBuffer(blob);
+    },'image/png');
+  });
+}
+function saveBlob(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.download=name;a.href=url;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+// ─────────────────────────────────────────────
+// OBI CANVAS
+// ─────────────────────────────────────────────
+let activeHD='line2',cW=0,cH=0;
+const obiCanvas=document.getElementById('obi-canvas');
+const obiCtx=obiCanvas.getContext('2d');
+
+const ge=id=>document.getElementById(id);
+const get=id=>ge(id).value;
+const getNum=id=>parseFloat(get(id))||0;
+const getRadio=n=>document.querySelector(`input[name="${n}"]:checked`).value;
+const mmToPx=(mm,dpi)=>Math.round(mm/25.4*dpi);
+// 空欄・0・極端な値を弾いて入力欄にも書き戻す
+function clampInput(id,min,max,fallback){
+  let v=parseFloat(ge(id).value);
+  if(!isFinite(v))v=(fallback!==undefined?fallback:min);
+  v=Math.min(max,Math.max(min,v));
+  if(String(ge(id).value)!==String(v))ge(id).value=v;
+  return v;
+}
+function clearKokuyo(){
+  ge('kokuyo_product').value='';
+  ge('kokuyo-info').style.display='none';
+}
+const toPx=(pt,dpi)=>pt*dpi/72*PT_SCALE;
+
+function computeObiSize(){
+  const dpi=getNum('dpi')||300;
+  const wMM=clampInput('sz_w',5,500,76),hMM=clampInput('sz_h',5,1000,297);
+  clampInput('pad_v',0,100,0);clampInput('pad_h',0,100,0);
+  return{dpi,wMM,hMM,wPx:mmToPx(wMM,dpi),hPx:mmToPx(hMM,dpi)};
+}
+
+function resizeObiCanvas(){
+  const{dpi,wMM,hMM,wPx,hPx}=computeObiSize();
+  cW=wPx;cH=hPx;
+  obiCanvas.width=cW;obiCanvas.height=cH;
+  const pxStr=`${wPx}×${hPx}`;
+  ge('px-info').textContent=pxStr;
+  ge('badge-mm').textContent=`${wMM} × ${hMM} mm`;
+  ge('badge-px').textContent=`${wPx} × ${hPx} px`;
+  ge('badge-dpi').textContent=`${dpi} dpi`;
+  ge('hdr-dim').textContent=`${wMM} × ${hMM} mm`;
+  ge('out-info').textContent=`${wPx} × ${hPx} px｜${dpi} dpi`;
+  fitObiPreview();
+  redraw();
+}
+
+function fitObiPreview(){
+  const area=document.querySelector('.preview-area');
+  const aH=area.clientHeight-100,aW=area.clientWidth-48;
+  const s=Math.max(.02,Math.min(aH/cH,aW/cW,1));
+  obiCanvas.style.width=Math.round(cW*s)+'px';
+  obiCanvas.style.height=Math.round(cH*s)+'px';
+  ge('scale-hint').textContent=`表示 ${Math.round(s*100)}%`;
+}
+
+function applyPreset(){
+  const p=OBI_PRESETS[get('size_preset')];
+  if(!p)return;
+  ge('sz_w').value=p.w;ge('sz_h').value=p.h;
+  clearKokuyo();
+  resizeObiCanvas();
+}
+
+// ── design thumbs ──
+function buildHDGrid(){
+  const grid=ge('hd-grid');grid.innerHTML='';
+  HD_DESIGNS.forEach(d=>{
+    const card=document.createElement('div');
+    card.className='hd-card'+(d.id===activeHD?' active':'');
+    card.dataset.id=d.id;
+    const tc=document.createElement('canvas');tc.width=76;tc.height=40;
+    card.appendChild(tc);
+    const lbl=document.createElement('div');lbl.className='hd-lbl';lbl.textContent=d.label;
+    card.appendChild(lbl);
+    card.addEventListener('click',()=>{
+      activeHD=d.id;
+      document.querySelectorAll('.hd-card').forEach(c=>c.classList.remove('active'));
+      card.classList.add('active');
+      refreshThumbs();redraw();
+    });
+    grid.appendChild(card);
+    renderThumb(d,tc);
+  });
+}
+function renderThumb(d,tc){
+  const cx=tc.getContext('2d'),W=tc.width,H=tc.height;
+  cx.clearRect(0,0,W,H);cx.fillStyle=get('bg_color');cx.fillRect(0,0,W,H);
+  d.draw(cx,W,H,get('accent_color'),get('bg_color'),1.5);
+}
+function refreshThumbs(){
+  document.querySelectorAll('.hd-card').forEach(card=>{
+    const d=HD_DESIGNS.find(x=>x.id===card.dataset.id);
+    const tc=card.querySelector('canvas');
+    if(d&&tc)renderThumb(d,tc);
+  });
+}
+
+// ─────────────────────────────────────────────
+// DRAW ENGINE
+// ─────────────────────────────────────────────
+function wrapOneLine(ctx,text,maxW){
+  if(!text)return[''];
+  if(ctx.measureText(text).width<=maxW)return[text];
+  const chars=[...text];let line='',lines=[];
+  for(const c of chars){const t=line+c;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=c;}else line=t;}
+  if(line)lines.push(line);return lines;
+}
+function wrapText(ctx,text,maxW){
+  if(!text)return[];
+  const hardLines=text.split('\n');
+  const result=[];
+  for(const hl of hardLines){
+    const wrapped=wrapOneLine(ctx,hl||' ',maxW);
+    result.push(...wrapped);
+  }
+  return result;
+}
+
+let fitWarn=false;
+function drawObi(ctx,W,H,dpi){
+  fitWarn=false;
+  const S=dpi/25.4;
+  const padV=getNum('pad_v')*S,padH_=getNum('pad_h')*S;
+  const bg=get('bg_color'),ac=get('accent_color');
+  const lh=getNum('line_h'),charSp=getNum('char_sp')*(S/5);
+  const wm=getRadio('wm');
+  const font=get('font_family');
+  const lw=Math.max(1,Math.round(S*1.4));
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  const hdDef=HD_DESIGNS.find(d=>d.id===activeHD);
+  if(hdDef)hdDef.draw(ctx,W,H,ac,bg,lw);
+
+  const safeTop=padV+lw*2,safeBot=H-padV-lw*2,safeH=safeBot-safeTop,cx=W/2;
+  const maxW=W-padH_*2;
+
+  const centerBlocks=textBlocks.filter(b=>b.posV==='center');
+  const topBlocks   =textBlocks.filter(b=>b.posV==='top');
+  const bottomBlocks=textBlocks.filter(b=>b.posV==='bottom');
+
+  if(wm==='horizontal'){
+    const lineInfos=centerBlocks.map(tb=>{
+      const sz=toPx(tb.sizePt,dpi);
+      const fw=tb.bold?`bold ${sz}px ${font}`:`${sz}px ${font}`;
+      ctx.font=fw;
+      const lines=wrapText(ctx,tb.text,maxW);
+      const blh=tb.lineH||lh;
+      return{tb,sz,fw,lines,blh};
+    });
+    const totalCenterH=lineInfos.reduce((acc,{sz,lines,blh},i)=>{
+      return acc+(lines.length>0?lines.length*sz*blh:sz*blh)+(i>0?sz*.3:0);
+    },0);
+    if(totalCenterH>safeH+1)fitWarn=true;
+
+    let cy=safeTop+safeH/2-totalCenterH/2;
+    lineInfos.forEach(({tb,sz,fw,lines,blh},idx)=>{
+      if(idx>0)cy+=sz*.3;
+      ctx.font=fw;
+      ctx.fillStyle=tb.color;
+      ctx.textBaseline='top';
+      const xAlign=tb.align==='left'?padH_:tb.align==='right'?W-padH_:cx;
+      ctx.textAlign=tb.align==='left'?'left':tb.align==='right'?'right':'center';
+      if(lines.length===0){cy+=sz*blh;return;}
+      lines.forEach(l=>{ctx.fillText(l,xAlign,cy);cy+=sz*blh;});
+    });
+
+    let ty=safeTop+S*1;
+    topBlocks.forEach(tb=>{
+      const sz=toPx(tb.sizePt,dpi);
+      ctx.font=(tb.bold?`bold `:``)+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textBaseline='top';
+      const xAlign=tb.align==='left'?padH_:tb.align==='right'?W-padH_:cx;
+      ctx.textAlign=tb.align==='left'?'left':tb.align==='right'?'right':'center';
+      const tlh=tb.lineH||lh;
+      const lines=wrapText(ctx,tb.text,maxW);
+      lines.forEach(l=>{ctx.fillText(l,xAlign,ty);ty+=sz*tlh;});
+    });
+    if(topBlocks.length&&ty>safeBot+1)fitWarn=true;
+
+    const btInfos=bottomBlocks.map(tb=>{
+      const sz=toPx(tb.sizePt,dpi);
+      ctx.font=(tb.bold?`bold `:``)+`${sz}px ${font}`;
+      const blh=tb.lineH||lh;
+      const lines=wrapText(ctx,tb.text,maxW);
+      return{tb,sz,lines,blh};
+    });
+    let by=safeBot-S*1;
+    for(let i=btInfos.length-1;i>=0;i--){
+      const{tb,sz,lines,blh}=btInfos[i];
+      ctx.font=(tb.bold?`bold `:``)+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textBaseline='bottom';
+      const xAlign=tb.align==='left'?padH_:tb.align==='right'?W-padH_:cx;
+      ctx.textAlign=tb.align==='left'?'left':tb.align==='right'?'right':'center';
+      for(let j=lines.length-1;j>=0;j--){ctx.fillText(lines[j],xAlign,by);by-=sz*blh;}
+    }
+    if(bottomBlocks.length&&by<safeTop-1)fitWarn=true;
+
+  }else if(wm==='vertical_rot'){
+    ctx.save();ctx.translate(cx,H/2);ctx.rotate(Math.PI/2);
+    const rotSafeH=safeH;
+
+    const lineInfos=centerBlocks.map(tb=>{
+      const sz=toPx(tb.sizePt,dpi);
+      ctx.font=(tb.bold?'bold ':'')+`${sz}px ${font}`;
+      const blh=tb.lineH||lh;
+      const lines=wrapText(ctx,tb.text,rotSafeH);
+      return{tb,sz,lines,blh};
+    });
+    const totalH=lineInfos.reduce((acc,{sz,lines,blh},i)=>acc+(lines.length>0?lines.length*sz*blh:sz*blh)+(i>0?sz*.3:0),0);
+    if(totalH>W+1)fitWarn=true;
+    let ry=-totalH/2;
+    lineInfos.forEach(({tb,sz,lines,blh},idx)=>{
+      if(idx>0)ry+=sz*.3;
+      ctx.font=(tb.bold?'bold ':'')+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textBaseline='top';ctx.textAlign='center';
+      if(!lines.length){ry+=sz*blh;return;}
+      lines.forEach(l=>{ctx.fillText(l,0,ry);ry+=sz*blh;});
+    });
+    ctx.restore();
+
+    let ty=safeTop+S*1;
+    topBlocks.forEach(tb=>{
+      const sz=toPx(tb.sizePt,dpi);
+      ctx.font=(tb.bold?'bold ':'')+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textBaseline='top';ctx.textAlign='center';
+      const tlh2=tb.lineH||lh;
+      wrapText(ctx,tb.text,maxW).forEach(l=>{ctx.fillText(l,cx,ty);ty+=sz*tlh2;});
+    });
+    let by2=safeBot-S*1;
+    for(let i=bottomBlocks.length-1;i>=0;i--){
+      const tb=bottomBlocks[i];const sz=toPx(tb.sizePt,dpi);
+      ctx.font=(tb.bold?'bold ':'')+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textBaseline='bottom';ctx.textAlign='center';
+      const ls=wrapText(ctx,tb.text,maxW);
+      const blh2=tb.lineH||lh;
+      for(let j=ls.length-1;j>=0;j--){ctx.fillText(ls[j],cx,by2);by2-=sz*blh2;}
+    }
+
+  }else{
+    const cxV=W/2;
+    const charInfos=centerBlocks.map(tb=>{
+      const sz=toPx(tb.sizePt,dpi);
+      const step=sz*lh+charSp;
+      const cols=tb.text.split('\n').map(seg=>[...seg]);
+      const maxColH=Math.max(...cols.map(c=>c.length?(c.length-1)*step+sz:0),0);
+      return{tb,sz,step,cols,maxColH};
+    });
+    const totalCH=charInfos.reduce((acc,{maxColH},i)=>acc+maxColH+(i>0?S*4:0),0);
+    if(totalCH>safeH+1)fitWarn=true;
+    let cy=safeTop+Math.max(0,(safeH-totalCH)/2);
+    charInfos.forEach(({tb,sz,step,cols,maxColH},idx)=>{
+      if(idx>0)cy+=S*4;
+      ctx.font=(tb.bold?'bold ':'')+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textAlign='center';ctx.textBaseline='middle';
+      const colW=sz+charSp*0.5;
+      const totalColW=(cols.length-1)*colW;
+      const startX=cxV-totalColW/2;
+      cols.forEach((chars,ci)=>{
+        const colX=startX+ci*colW;
+        let y=cy+sz/2;
+        chars.forEach(ch=>{ctx.fillText(ch,colX,y);y+=step;});
+      });
+      cy+=maxColH;
+    });
+
+    let ty2=safeTop+S*1;
+    topBlocks.forEach(tb=>{
+      const sz=toPx(tb.sizePt,dpi);
+      ctx.font=(tb.bold?'bold ':'')+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textAlign='center';ctx.textBaseline='top';
+      const tlh3=tb.lineH||lh;
+      wrapText(ctx,tb.text,maxW).forEach(l=>{ctx.fillText(l,cxV,ty2);ty2+=sz*tlh3;});
+    });
+    let by3=safeBot-S*1;
+    for(let i=bottomBlocks.length-1;i>=0;i--){
+      const tb=bottomBlocks[i];const sz=toPx(tb.sizePt,dpi);
+      ctx.font=(tb.bold?'bold ':'')+`${sz}px ${font}`;
+      ctx.fillStyle=tb.color;ctx.textBaseline='bottom';ctx.textAlign='center';
+      const ls=wrapText(ctx,tb.text,maxW);
+      const blh3=tb.lineH||lh;
+      for(let j=ls.length-1;j>=0;j--){ctx.fillText(ls[j],cxV,by3);by3-=sz*blh3;}
+    }
+  }
+}
+
+function redraw(){
+  drawObi(obiCtx,cW,cH,getNum('dpi'));
+  const wn=ge('fit-warn');if(wn)wn.style.display=fitWarn?'block':'none';
+  scheduleSave();
+}
+
+// ─────────────────────────────────────────────
+// DOWNLOAD / LAYOUT
+// ─────────────────────────────────────────────
+async function downloadPNG(){
+  const dpi=getNum('dpi');
+  const blob=await canvasToPngBlob(obiCanvas,dpi);
+  if(!blob)return;
+  saveBlob(blob,`帯_${getNum('sz_w')}x${getNum('sz_h')}mm_${dpi}dpi.png`);
+}
+
+let slots=[],selectedSlot=null,dragging=null,slotIdCounter=0;
+const PREVIEW_DPI=150;      // 画面プレビュー用
+const PRINT_RENDER_DPI=300; // 実際に印刷するときの描画解像度
+let printCanvasScale=PREVIEW_DPI/25.4;
+
+let currentPage=0;
+
+// 帯1枚をレイアウトに積む（画像ロード完了後にコールバック）
+function pushSlot(cb){
+  const dataURL=obiCanvas.toDataURL('image/png');
+  const wMM=getNum('sz_w'),hMM=getNum('sz_h');
+  const label=(textBlocks.find(b=>b.text)?.text||'').split('\n')[0]||`帯${slotIdCounter+1}`;
+  const cfg=getConfig();
+  const img=new Image();
+  img.onload=()=>{slots.push({id:slotIdCounter++,dataURL,img,wMM,hMM,xMM:0,yMM:0,page:0,label,cfg});cb&&cb();};
+  img.src=dataURL;
+}
+
+function addToLayout(){
+  pushSlot(()=>{
+    autoArrange();
+    const last=slots[slots.length-1];currentPage=last?last.page:0;
+    renderSlotList();renderPrintCanvas();switchTab('print');
+  });
+}
+
+// ── まとめて作成：1行＝1枚、| でテキストブロックに順に割り当て ──
+function bulkAdd(){
+  const lines=get('bulk_text').split('\n').map(t=>t.trim()).filter(Boolean);
+  if(!lines.length){alert('「まとめて作成」欄に、1行につき1枚分のテキストを入力してください。');return;}
+  const backup=textBlocks.map(b=>({...b}));
+  const run=i=>{
+    if(i>=lines.length){
+      textBlocks=backup.map(b=>makeBlock(b));renderTBList();redraw();
+      autoArrange();currentPage=0;renderSlotList();renderPrintCanvas();switchTab('print');
+      return;
+    }
+    const parts=lines[i].split('|').map(t=>t.trim());
+    textBlocks.forEach((b,bi)=>{if(parts[bi]!==undefined)b.text=parts[bi];});
+    redraw();
+    pushSlot(()=>run(i+1));
+  };
+  run(0);
+}
+
+// ── 文字サイズを枠に収まるまで縮める ──
+function autoFitText(){
+  redraw();
+  let guard=0;
+  while(fitWarn&&guard++<80){
+    let changed=false;
+    textBlocks.forEach(b=>{
+      const next=Math.max(6,Math.round(b.sizePt*0.95*2)/2);
+      if(next<b.sizePt){b.sizePt=next;changed=true;}
+    });
+    if(!changed)break;
+    redraw();
+  }
+  renderTBList();
+}
+
+function autoArrange(){
+  const pwMM=getNum('paper_w'),phMM=getNum('paper_h');
+  const mgH=getNum('paper_mg_h'),mgV=getNum('paper_mg_v');
+  const gap=getNum('obi_gap'),arr=getRadio('arr');
+  let x=mgH,y=mgV,rowH=0,colW=0,page=0;
+  slots.forEach(s=>{
+    if(arr==='vertical'){
+      if(y+s.hMM>phMM-mgV&&y>mgV){y=mgV;x+=colW+gap;colW=0;}
+      if(x+s.wMM>pwMM-mgH&&x>mgH){page++;x=mgH;y=mgV;colW=0;}
+    }else{
+      if(x+s.wMM>pwMM-mgH&&x>mgH){x=mgH;y+=rowH+gap;rowH=0;}
+      if(y+s.hMM>phMM-mgV&&y>mgV){page++;x=mgH;y=mgV;rowH=0;}
+    }
+    s.page=page;s.xMM=x;s.yMM=y;
+    if(arr==='vertical'){colW=Math.max(colW,s.wMM);y+=s.hMM+gap;}
+    else{rowH=Math.max(rowH,s.hMM);x+=s.wMM+gap;}
+  });
+  clampPage();
+}
+function pageCount(){return Math.max(1,...slots.map(s=>(s.page||0)+1));}
+function clampPage(){currentPage=Math.min(Math.max(0,currentPage),pageCount()-1);}
+function gotoPage(d){currentPage+=d;clampPage();selectedSlot=null;renderPrintCanvas();renderSlotList();}
+
+function autoFill(){autoArrange();renderPrintCanvas();renderSlotList();}
+function clearSlots(){slots=[];selectedSlot=null;currentPage=0;renderSlotList();renderPrintCanvas();updateSelOverlay();}
+function deleteSlot(id){
+  slots=slots.filter(s=>s.id!==id);if(selectedSlot===id)selectedSlot=null;
+  autoArrange();renderSlotList();renderPrintCanvas();updateSelOverlay();
+}
+// レイアウト上の帯を、作ったときの設定ごとエディタに戻す
+function editSlot(id){
+  const s=slots.find(x=>x.id===id);if(!s||!s.cfg)return;
+  applyConfig(s.cfg);
+  switchTab('editor');
+}
+
+function renderSlotList(){
+  const list=ge('slot-list');ge('slot-count').textContent=`（${slots.length}枚）`;
+  if(!slots.length){list.innerHTML='<div style="font-size:11px;color:var(--text3);text-align:center;padding:12px 0">帯エディタで「印刷レイアウトに追加」してください</div>';return;}
+  list.innerHTML='';
+  slots.forEach(s=>{
+    const item=document.createElement('div');
+    item.className='slot-item'+(s.id===selectedSlot?' selected':'');item.dataset.id=s.id;
+    const img=document.createElement('img');img.className='slot-thumb';img.src=s.dataURL;
+    const info=document.createElement('div');info.className='slot-info';
+    info.innerHTML=`<div class="slot-name">${escHtml(s.label)}</div><div class="slot-dim">${s.wMM}×${s.hMM}mm｜${(s.page||0)+1}ページ目</div>`;
+    const edit=document.createElement('button');edit.className='slot-edit';edit.textContent='編集';
+    edit.onclick=e=>{e.stopPropagation();editSlot(s.id);};
+    const del=document.createElement('button');del.className='slot-del';del.textContent='✕';
+    del.onclick=e=>{e.stopPropagation();deleteSlot(s.id);};
+    item.appendChild(img);item.appendChild(info);item.appendChild(edit);item.appendChild(del);
+    item.addEventListener('click',()=>{selectedSlot=s.id;currentPage=s.page||0;renderSlotList();renderPrintCanvas();});
+    list.appendChild(item);
+  });
+}
+
+// ── print canvas ──
+const printCanvas=ge('print-canvas'),pCtx=printCanvas.getContext('2d');
+
+function applyPaperPreset(){
+  const p=PAPER_PRESETS[get('paper_preset')];if(!p||!p.w)return;
+  ge('paper_w').value=p.w;ge('paper_h').value=p.h;
+  autoArrange();renderPrintCanvas();fitPageShadow();updatePrintPageStyle();
+}
+
+// 用紙サイズを @page と印刷用ページ要素に mm で反映（＝実寸印刷の要）
+function updatePrintPageStyle(){
+  const w=getNum('paper_w'),h=getNum('paper_h');
+  ge('print-page-style').textContent=`
+@page{ size:${w}mm ${h}mm; margin:0; }
+@media print{
+  .pg{ width:${w}mm!important; height:${h}mm!important; }
+}`;
+}
+
+function drawRuler(ctx,S,pW,pH){
+  const x0=5*S, y0=pH-6*S, len=100*S;
+  ctx.save();
+  ctx.strokeStyle='#000';ctx.fillStyle='#000';ctx.lineWidth=Math.max(1,S*0.15);
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+len,y0);ctx.stroke();
+  for(let mm=0;mm<=100;mm++){
+    const x=x0+mm*S;
+    const h=(mm%10===0)?3.5*S:(mm%5===0?2.2*S:1.2*S);
+    ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0-h);ctx.stroke();
+  }
+  ctx.font=`${Math.round(2.6*S)}px sans-serif`;ctx.textBaseline='top';ctx.textAlign='left';
+  for(let mm=0;mm<=100;mm+=10)ctx.fillText(String(mm),x0+mm*S+0.4*S,y0+0.6*S);
+  ctx.fillText('← 実寸チェック用 100mm スケール（定規で確認）',x0+len+3*S,y0-3*S);
+  ctx.restore();
+}
+
+// 1ページ分を描く。戻り値＝用紙からはみ出した帯の枚数
+function drawPage(ctx,S,pW,pH,page,forPrint){
+  const pwMM=getNum('paper_w'),phMM=getNum('paper_h');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,pW,pH);
+  if(!forPrint){
+    const mgH=getNum('paper_mg_h')*S,mgV=getNum('paper_mg_v')*S;
+    ctx.strokeStyle='rgba(42,95,165,0.15)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.strokeRect(mgH,mgV,pW-mgH*2,pH-mgV*2);ctx.setLineDash([]);
+  }
+  const cut=ge('cut_marks').checked;
+  let overflow=0;
+  slots.filter(s=>(s.page||0)===page).forEach(s=>{
+    const x=s.xMM*S,y=s.yMM*S,w=s.wMM*S,h=s.hMM*S;
+    ctx.drawImage(s.img,x,y,w,h);
+    if(cut){ // 切り取り線（細いグレーの外周）
+      ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=Math.max(1,S*0.12);ctx.setLineDash([]);
+      ctx.strokeRect(x,y,w,h);
+    }
+    const isOver=(s.xMM<-.01||s.yMM<-.01||s.xMM+s.wMM>pwMM+.01||s.yMM+s.hMM>phMM+.01);
+    if(isOver)overflow++;
+    if(!forPrint&&isOver){
+      ctx.strokeStyle='#c0392b';ctx.lineWidth=2;ctx.setLineDash([5,4]);
+      ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+    }
+    if(!forPrint&&s.id===selectedSlot){
+      ctx.strokeStyle='#2a5fa5';ctx.lineWidth=3;ctx.setLineDash([6,3]);
+      ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+    }
+  });
+  if(ge('show_ruler').checked)drawRuler(ctx,S,pW,pH);
+  return overflow;
+}
+
+function renderPrintCanvas(){
+  const pwMM=clampInput('paper_w',50,1200,210),phMM=clampInput('paper_h',50,1200,297);
+  clampInput('paper_mg_v',0,60,10);clampInput('paper_mg_h',0,60,10);clampInput('obi_gap',0,50,5);
+  clampPage();
+  const S=PREVIEW_DPI/25.4;printCanvasScale=S;
+  const pW=Math.round(pwMM*S),pH=Math.round(phMM*S);
+  printCanvas.width=pW;printCanvas.height=pH;
+  const overflow=drawPage(pCtx,S,pW,pH,currentPage,false);
+
+  const warnEl=ge('pbadge-warn');
+  if(warnEl){
+    warnEl.style.display=overflow?'inline-block':'none';
+    warnEl.textContent=`⚠ このページに用紙からはみ出した帯が${overflow}枚あります`;
+  }
+  const pages=pageCount();
+  ge('pbadge-count').textContent=`帯 ${slots.length}枚`;
+  ge('pbadge-pages').textContent=`${pages}ページ`;
+  ge('pg-ind').textContent=`${currentPage+1} / ${pages}`;
+  ge('pg-prev').disabled=(currentPage<=0);
+  ge('pg-next').disabled=(currentPage>=pages-1);
+  fitPageShadow();updateSelOverlay();
+  scheduleSave();
+}
+
+// 印刷用に全ページ分のcanvasを組み立てる
+function buildPrintPages(){
+  const out=ge('print-out');out.innerHTML='';
+  const pwMM=getNum('paper_w'),phMM=getNum('paper_h');
+  const S=PRINT_RENDER_DPI/25.4;
+  const pW=Math.round(pwMM*S),pH=Math.round(phMM*S);
+  for(let p=0;p<pageCount();p++){
+    const div=document.createElement('div');div.className='pg';
+    const cv=document.createElement('canvas');cv.width=pW;cv.height=pH;
+    drawPage(cv.getContext('2d'),S,pW,pH,p,true);
+    div.appendChild(cv);out.appendChild(div);
+  }
+}
+
+function fitPageShadow(){
+  const area=ge('print-preview-area');
+  const zoom=getNum('page_zoom')/100;
+  const pwMM=getNum('paper_w'),phMM=getNum('paper_h');
+  const pxW=printCanvas.width,pxH=printCanvas.height;
+  const shadow=ge('page-shadow');
+  const aW=(area.clientWidth||800)-40,aH=(area.clientHeight||600)-80;
+  const dispScale=Math.max(.02,Math.min(aW/pxW,aH/pxH,1)*zoom);
+  shadow.style.width=Math.round(pxW*dispScale)+'px';
+  shadow.style.height=Math.round(pxH*dispScale)+'px';
+  ge('page_zoom_v').textContent=Math.round(zoom*100)+'%';
+  ge('pbadge-zoom').textContent=`表示 ${Math.round(dispScale*100)}%`;
+  ge('pbadge-paper').textContent=`${pwMM}×${phMM}mm`;
+  updateSelOverlay();
+}
+
+function updateSelOverlay(){
+  const ov=ge('sel-overlay');
+  if(selectedSlot===null){ov.style.display='none';return;}
+  const s=slots.find(x=>x.id===selectedSlot);
+  if(!s||(s.page||0)!==currentPage){ov.style.display='none';return;}
+  const shadow=ge('page-shadow');
+  const pwMM=getNum('paper_w')||1;
+  const ratio=shadow.clientWidth/pwMM; // px per mm（表示上）
+  ov.style.display='block';
+  ov.style.left=Math.round(s.xMM*ratio)+'px';ov.style.top=Math.round(s.yMM*ratio)+'px';
+  ov.style.width=Math.round(s.wMM*ratio)+'px';ov.style.height=Math.round(s.hMM*ratio)+'px';
+}
+
+function canvasEventToMM(e){
+  const shadow=ge('page-shadow'),rect=shadow.getBoundingClientRect();
+  const pwMM=getNum('paper_w'),phMM=getNum('paper_h');
+  return{
+    xMM:(e.clientX-rect.left)/shadow.clientWidth*pwMM,
+    yMM:(e.clientY-rect.top)/shadow.clientHeight*phMM
+  };
+}
+function getSlotAtMM(xMM,yMM){
+  const onPage=slots.filter(s=>(s.page||0)===currentPage);
+  for(let i=onPage.length-1;i>=0;i--){const s=onPage[i];
+    if(xMM>=s.xMM&&xMM<=s.xMM+s.wMM&&yMM>=s.yMM&&yMM<=s.yMM+s.hMM)return s;}
+  return null;
+}
+
+ge('page-shadow').addEventListener('mousedown',e=>{
+  const{xMM,yMM}=canvasEventToMM(e);const s=getSlotAtMM(xMM,yMM);
+  if(s){selectedSlot=s.id;dragging={slotId:s.id,startX:xMM,startY:yMM,origX:s.xMM,origY:s.yMM};renderPrintCanvas();renderSlotList();}
+  else{selectedSlot=null;renderPrintCanvas();renderSlotList();}
+  e.preventDefault();
+});
+window.addEventListener('mousemove',e=>{
+  if(!dragging)return;
+  const{xMM,yMM}=canvasEventToMM(e);const s=slots.find(x=>x.id===dragging.slotId);if(!s)return;
+  const pwMM=getNum('paper_w'),phMM=getNum('paper_h');
+  const maxX=Math.max(0,pwMM-s.wMM),maxY=Math.max(0,phMM-s.hMM);
+  s.xMM=Math.min(maxX,Math.max(0,Math.round((dragging.origX+(xMM-dragging.startX))*10)/10));
+  s.yMM=Math.min(maxY,Math.max(0,Math.round((dragging.origY+(yMM-dragging.startY))*10)/10));
+  renderPrintCanvas();
+});
+window.addEventListener('mouseup',()=>{if(dragging){dragging=null;renderSlotList();}});
+
+// ── 印刷 ──
+function printPage(){
+  switchTab('print');
+  updatePrintPageStyle();
+  buildPrintPages();
+  window.print();
+}
+window.addEventListener('beforeprint',()=>{updatePrintPageStyle();buildPrintPages();});
+
+async function downloadPrintPNG(){
+  const pwMM=getNum('paper_w'),phMM=getNum('paper_h');
+  const dpi=PRINT_RENDER_DPI,S=dpi/25.4;
+  const pages=pageCount();
+  for(let p=0;p<pages;p++){
+    const off=document.createElement('canvas');
+    off.width=Math.round(pwMM*S);off.height=Math.round(phMM*S);
+    drawPage(off.getContext('2d'),S,off.width,off.height,p,true);
+    const blob=await canvasToPngBlob(off,dpi);
+    if(!blob)return;
+    const suffix=pages>1?`_p${p+1}`:'';
+    saveBlob(blob,`印刷_${pwMM}x${phMM}mm${suffix}_${dpi}dpi.png`);
+    if(p<pages-1)await new Promise(r=>setTimeout(r,400)); // 連続ダウンロードのブロック回避
+  }
+}
+
+// ─────────────────────────────────────────────
+// 設定の保存／テンプレート
+// ─────────────────────────────────────────────
+const LS_LAST='obiMaker.last',LS_TPL='obiMaker.templates';
+let storageOK=true;
+function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){storageOK=false;return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){storageOK=false;return false;}}
+
+function getConfig(){
+  return{
+    v:1,
+    size:{w:getNum('sz_w'),h:getNum('sz_h'),dpi:getNum('dpi'),padV:getNum('pad_v'),padH:getNum('pad_h')},
+    design:activeHD,
+    colors:{bg:get('bg_color'),ac:get('accent_color')},
+    layout:{wm:getRadio('wm'),font:get('font_family'),lineH:getNum('line_h'),charSp:getNum('char_sp')},
+    blocks:textBlocks.map(b=>({role:b.role,text:b.text,sizePt:b.sizePt,color:b.color,bold:b.bold,align:b.align,posV:b.posV,lineH:b.lineH})),
+    paper:{w:getNum('paper_w'),h:getNum('paper_h'),mgV:getNum('paper_mg_v'),mgH:getNum('paper_mg_h'),
+           gap:getNum('obi_gap'),arr:getRadio('arr'),cut:ge('cut_marks').checked,ruler:ge('show_ruler').checked}
+  };
+}
+
+function applyConfig(c){
+  if(!c)return;
+  try{
+    if(c.size){ge('sz_w').value=c.size.w;ge('sz_h').value=c.size.h;ge('dpi').value=c.size.dpi;
+      ge('pad_v').value=c.size.padV;ge('pad_h').value=c.size.padH;ge('size_preset').value='custom';clearKokuyo();}
+    if(c.design){activeHD=c.design;
+      document.querySelectorAll('.hd-card').forEach(el=>el.classList.toggle('active',el.dataset.id===activeHD));}
+    if(c.colors){
+      ge('bg_color').value=c.colors.bg;ge('accent_color').value=c.colors.ac;
+      ge('bg_color').dispatchEvent(new Event('input'));ge('accent_color').dispatchEvent(new Event('input'));
+    }
+    if(c.layout){
+      const r=document.querySelector(`input[name=wm][value="${c.layout.wm}"]`);if(r)r.checked=true;
+      ge('font_family').value=c.layout.font;
+      ge('line_h').value=c.layout.lineH;ge('line_h_v').textContent=(+c.layout.lineH).toFixed(2);
+      ge('char_sp').value=c.layout.charSp;ge('char_sp_v').textContent=c.layout.charSp;
+    }
+    if(Array.isArray(c.blocks)&&c.blocks.length){textBlocks=c.blocks.map(b=>makeBlock(b));renderTBList();}
+    if(c.paper){
+      ge('paper_w').value=c.paper.w;ge('paper_h').value=c.paper.h;
+      ge('paper_mg_v').value=c.paper.mgV;ge('paper_mg_h').value=c.paper.mgH;ge('obi_gap').value=c.paper.gap;
+      const ar=document.querySelector(`input[name=arr][value="${c.paper.arr}"]`);if(ar)ar.checked=true;
+      ge('cut_marks').checked=!!c.paper.cut;ge('show_ruler').checked=!!c.paper.ruler;
+      const pre=Object.keys(PAPER_PRESETS).find(k=>PAPER_PRESETS[k].w===c.paper.w&&PAPER_PRESETS[k].h===c.paper.h);
+      ge('paper_preset').value=pre||'custom_paper';
+    }
+    resizeObiCanvas();updatePrintPageStyle();renderPrintCanvas();
+  }catch(e){console.error('設定の復元に失敗しました',e);}
+}
+
+let saveTimer=null;
+function scheduleSave(){
+  if(!storageOK)return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>lsSet(LS_LAST,getConfig()),400);
+}
+
+function tplAll(){return lsGet(LS_TPL)||{};}
+function refreshTplList(){
+  const sel=ge('tpl_list'),cur=sel.value,names=Object.keys(tplAll()).sort();
+  sel.innerHTML=names.length?names.map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('')
+                            :'<option value="">── 未保存 ──</option>';
+  if(names.includes(cur))sel.value=cur;
+}
+function tplSave(){
+  const name=prompt('テンプレート名を入力してください（例：総勘定元帳 A4/76mm）');
+  if(!name)return;
+  const t=tplAll();t[name.trim()]=getConfig();
+  if(!lsSet(LS_TPL,t)){alert('この環境では保存できませんでした。JSON書き出しをご利用ください。');return;}
+  refreshTplList();ge('tpl_list').value=name.trim();
+}
+function tplLoad(){
+  const n=get('tpl_list');if(!n)return;
+  const c=tplAll()[n];if(!c){alert('テンプレートが見つかりません。');return;}
+  applyConfig(c);
+}
+function tplDelete(){
+  const n=get('tpl_list');if(!n)return;
+  if(!confirm(`テンプレート「${n}」を削除しますか？`))return;
+  const t=tplAll();delete t[n];lsSet(LS_TPL,t);refreshTplList();
+}
+function tplExport(){
+  const data={app:'file-obi-maker',v:1,exportedAt:new Date().toISOString(),templates:tplAll(),current:getConfig()};
+  saveBlob(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'帯メーカー設定.json');
+}
+function tplImport(file){
+  if(!file)return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const d=JSON.parse(fr.result);
+      const t=tplAll();let n=0;
+      Object.entries(d.templates||{}).forEach(([k,v])=>{t[k]=v;n++;});
+      lsSet(LS_TPL,t);refreshTplList();
+      if(d.current)applyConfig(d.current);
+      alert(`テンプレートを${n}件読み込みました。`);
+    }catch(e){alert('JSONの読み込みに失敗しました。');}
+  };
+  fr.readAsText(file);
+  ge('tpl_file').value='';
+}
+
+// ─────────────────────────────────────────────
+// COLORS / SLIDERS / EVENTS
+// ─────────────────────────────────────────────
+function syncColor(inputId,swId,hxId){
+  const inp=ge(inputId),sw=ge(swId),hx=ge(hxId);
+  const upd=()=>{sw.style.background=inp.value;hx.textContent=inp.value;refreshThumbs();redraw();};
+  inp.addEventListener('input',upd);upd();
+}
+syncColor('bg_color','sw_bg','hx_bg');
+syncColor('accent_color','sw_ac','hx_ac');
+
+[['line_h','line_h_v',v=>parseFloat(v).toFixed(2)],['char_sp','char_sp_v',v=>v]].forEach(([id,vid,fmt])=>{
+  const inp=ge(id),val=ge(vid);
+  inp.addEventListener('input',()=>{val.textContent=fmt(inp.value);redraw();});
+  val.textContent=fmt(inp.value);
+});
+
+['sz_w','sz_h','dpi','pad_v','pad_h'].forEach(id=>{
+  ge(id).addEventListener('change',()=>{ge('size_preset').value='custom';resizeObiCanvas();});
+});
+['paper_w','paper_h','paper_mg_v','paper_mg_h','obi_gap'].forEach(id=>{
+  ge(id).addEventListener('change',()=>{
+    if(id==='paper_w'||id==='paper_h')ge('paper_preset').value='custom_paper';
+    autoArrange();renderPrintCanvas();fitPageShadow();updatePrintPageStyle();
+  });
+});
+document.querySelectorAll('input[name=arr]').forEach(r=>r.addEventListener('change',()=>{autoArrange();renderPrintCanvas();}));
+ge('font_family').addEventListener('input',redraw);
+// 印刷まわりのチェックはプレビューにも即反映
+['cut_marks','show_ruler'].forEach(id=>ge(id).addEventListener('change',()=>renderPrintCanvas()));
+document.querySelectorAll('input[name=wm]').forEach(r=>r.addEventListener('change',redraw));
+ge('page_zoom').addEventListener('input',()=>fitPageShadow());
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.textContent.includes(tab==='editor'?'帯エディタ':'印刷')));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  ge('panel-'+tab).classList.add('active');
+  if(tab==='print'){renderPrintCanvas();fitPageShadow();}
+}
+
+// ─────────────────────────────────────────────
+// KOKUYO PRODUCT DATABASE
+// wMM = 背幅, hMM = 高さ (mm)
+// ─────────────────────────────────────────────
+const KOKUYO_PRODUCTS = {
+  tube_a4_20:  {wMM:34,  hMM:307, note:'チューブファイル エコツインR A4タテ｜とじ厚20mm｜収容約200枚'},
+  tube_a4_30:  {wMM:45,  hMM:307, note:'チューブファイル エコツインR A4タテ｜とじ厚30mm｜収容約300枚'},
+  tube_a4_40:  {wMM:56,  hMM:307, note:'チューブファイル エコツインR A4タテ｜とじ厚40mm｜収容約400枚'},
+  tube_a4_50:  {wMM:66,  hMM:307, note:'チューブファイル エコツインR A4タテ｜とじ厚50mm｜収容約500枚'},
+  tube_a4_60:  {wMM:76,  hMM:307, note:'チューブファイル エコツインR A4タテ｜とじ厚60mm｜収容約600枚'},
+  tube_a4_80:  {wMM:95,  hMM:307, note:'チューブファイル エコツインR A4タテ｜とじ厚80mm｜収容約800枚'},
+  tube_a4_100: {wMM:115, hMM:307, note:'チューブファイル エコツインR A4タテ｜とじ厚100mm｜収容約1000枚'},
+  neos_a4_30:  {wMM:45,  hMM:307, note:'チューブファイル NEOS A4タテ｜とじ厚30mm｜収容約300枚'},
+  neos_a4_50:  {wMM:66,  hMM:307, note:'チューブファイル NEOS A4タテ｜とじ厚50mm｜収容約500枚'},
+  neos_a4_80:  {wMM:95,  hMM:307, note:'チューブファイル NEOS A4タテ｜とじ厚80mm｜収容約800枚'},
+  tube_b4_30:  {wMM:45,  hMM:364, note:'チューブファイル エコツインR B4タテ｜とじ厚30mm｜収容約300枚'},
+  tube_b4_50:  {wMM:66,  hMM:364, note:'チューブファイル エコツインR B4タテ｜とじ厚50mm｜収容約500枚'},
+  tube_b4_80:  {wMM:95,  hMM:364, note:'チューブファイル エコツインR B4タテ｜とじ厚80mm｜収容約800枚'},
+  tube_b5_30:  {wMM:45,  hMM:267, note:'チューブファイル エコツインR B5タテ｜とじ厚30mm｜収容約300枚'},
+  tube_b5_50:  {wMM:66,  hMM:267, note:'チューブファイル エコツインR B5タテ｜とじ厚50mm｜収容約500枚'},
+  tube_b5_80:  {wMM:95,  hMM:267, note:'チューブファイル エコツインR B5タテ｜とじ厚80mm｜収容約800枚'},
+  flat_a4_s:   {wMM:17,  hMM:303, note:'フラットファイル V A4タテ｜背幅17mm｜収容約150枚'},
+  flat_a4_l:   {wMM:28,  hMM:303, note:'フラットファイル V 厚とじ NEOS A4タテ｜背幅28mm｜収容約250枚'},
+  flat_b4_s:   {wMM:17,  hMM:364, note:'フラットファイル V B4タテ｜背幅17mm｜収容約150枚'},
+  gavat_a4_1:  {wMM:26,  hMM:303, note:'ガバットファイル A4タテ｜収容1cm時の背幅約26mm（最大100mm収容可能）'},
+  gavat_a4_3:  {wMM:46,  hMM:303, note:'ガバットファイル A4タテ｜収容3cm時の背幅約46mm（最大100mm収容可能）'},
+  gavat_a4_5:  {wMM:66,  hMM:303, note:'ガバットファイル A4タテ｜収容5cm時の背幅約66mm（最大100mm収容可能）'},
+  gavat_a4_10: {wMM:113, hMM:303, note:'ガバットファイル A4タテ｜収容10cm時の背幅約113mm（最大・満杯時）'},
+  ring_a4_180: {wMM:34,  hMM:307, note:'リングファイル NEOS A4タテ｜180枚とじ｜背幅34mm'},
+  ring_a4_330: {wMM:52,  hMM:307, note:'リングファイル NEOS A4タテ｜330枚とじ｜背幅52mm'},
+};
+
+function applyKokuyoProduct(){
+  const key=get('kokuyo_product');
+  const info=ge('kokuyo-info');
+  if(!key){info.style.display='none';return;}
+  const p=KOKUYO_PRODUCTS[key];
+  if(!p){info.style.display='none';return;}
+  ge('sz_w').value=p.wMM;
+  ge('sz_h').value=p.hMM;
+  ge('size_preset').value='custom';
+  info.style.display='block';
+  info.textContent=`📁 ${p.note}｜背幅 ${p.wMM}mm × 高さ ${p.hMM}mm`;
+  resizeObiCanvas();
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+buildHDGrid();
+initDefaultBlocks();
+resizeObiCanvas();
+updatePrintPageStyle();
+refreshTplList();
+// 前回の編集内容を復元（この端末のみ・localStorage）
+(function restoreLast(){
+  const last=lsGet(LS_LAST);
+  if(last)applyConfig(last);
+  if(!storageOK)ge('tpl-hint').textContent='この環境では自動保存が使えません。JSON書き出しで保存してください。';
+})();
+// Webフォントの読み込み前に描くと別フォントで組まれてしまうため、読込後に描き直す
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{refreshThumbs();redraw();renderPrintCanvas();});
+window.addEventListener('resize',()=>{fitObiPreview();if(ge('panel-print').classList.contains('active'))fitPageShadow();});
+</script>
+</body>
+</html>
